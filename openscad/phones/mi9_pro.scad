@@ -32,7 +32,6 @@ phone_thickness = 8.8;
 corner_radius = 9;
 outline_z_scale = 0.9;
 
-
 // Coordinates of the corner centers, derived from the full profile dimensions.
 phone_corner_x = phone_width / 2 - corner_radius;
 phone_corner_y = phone_length / 2 - corner_radius;
@@ -47,7 +46,7 @@ camera_position = [-23.2, -66, 0];
 
 // Side buttons: Y is the center of each button; length includes rounded ends.
 button_cutout_x = -38;
-button_plug_x = -37.9;
+button_plug_x = -37.9-0.5;
 power_button_y = -17.5;
 volume_button_y = -38;
 power_button_length = 15;
@@ -75,15 +74,19 @@ strip_thickness = 0.5;
 // ── Profiles and main volumes ────────────────────────────────────────────────
 
 // Rounded external volume used to form the newer case shape.
-module outer_case_body(offset = 0, thickness_offset = 0, edge_radius = 3) {
+module outer_case_body(side_offset = 0, thickness_offset = 0, edge_radius = 3) {
+
+  phone_corner_x = phone_width / 2 - corner_radius - edge_radius;
+  phone_corner_y = phone_length / 2 - corner_radius - edge_radius;
+
   minkowski() {
     hull() {
       for (x = [-phone_corner_x, phone_corner_x]) {
         for (y = [-phone_corner_y, phone_corner_y]) {
           translate([x, y, 0])
             cylinder(
-              h=phone_thickness + thickness_offset,
-              r=corner_radius + offset,
+              h=phone_thickness - edge_radius * 2 + thickness_offset,
+              r=corner_radius + side_offset,
               center=true
             );
         }
@@ -94,34 +97,26 @@ module outer_case_body(offset = 0, thickness_offset = 0, edge_radius = 3) {
 }
 
 // Inner volume subtracted from the case to create the wall thickness.
-module inner_case_volume(offset = 0) {
-  hull() {
-    for (x = [-phone_corner_x, phone_corner_x]) {
-      for (y = [-phone_corner_y, phone_corner_y]) {
-        translate([x, y, 0])
-          scale([1, 1, outline_z_scale])
-            sphere(corner_radius - offset);
-      }
-    }
-  }
+module inner_case_volume(side_offset = 0, thickness_offset = 0) {
+  outer_case_body(side_offset=side_offset, thickness_offset=thickness_offset, edge_radius=1);
 }
 
-module inner_case_volume_no_round_bottom(offset = 0) {
+module inner_case_volume_no_round_bottom(side_offset = 0, thickness_offset = 0) {
 
-  inner_case_volume(offset);
-
-  translate([0, 0, -phone_thickness / 2 + 0.7])
-    linear_extrude(phone_thickness, center=true)
-      phone_opening_profile(offset);
+  inner_case_volume(side_offset=side_offset, thickness_offset=thickness_offset);
 }
 
 // 2D phone opening profile used for the flat cover.
-module phone_opening_profile(offset = 0, corner_radius = corner_radius) {
+module phone_opening_profile(side_offset = 0, corner_radius = corner_radius) {
+  
+    phone_corner_x = phone_width / 2 - corner_radius;
+  phone_corner_y = phone_length / 2 - corner_radius;
+  
   hull() {
     for (x = [-phone_corner_x, phone_corner_x]) {
       for (y = [-phone_corner_y, phone_corner_y]) {
         translate([x, y])
-          circle(corner_radius - offset);
+          circle(corner_radius - side_offset);
       }
     }
   }
@@ -162,7 +157,7 @@ module usb_cut() {
 }
 
 // Top edge: speaker, USB-C, speaker.
-module top_edge_cutouts() {
+module usb_edge_cutouts() {
   translate([16, 83, 0])
     speaker_cut();
 
@@ -173,8 +168,8 @@ module top_edge_cutouts() {
     speaker_cut();
 }
 
-// Bottom edge: audio jack and microphones.
-module bottom_edge_cutouts() {
+// Upper edge: audio jack and microphones.
+module upper_edge_cutouts() {
   translate([22.5, -60, 0])
     rotate([90, 0, 0])
       cylinder(h=30, r=3.3);
@@ -189,8 +184,8 @@ module bottom_edge_cutouts() {
 }
 
 module button_inner_cutouts() {
-      button_inner_cutout(power_button_y, power_button_length);
-      button_inner_cutout(volume_button_y, volume_button_length);
+  button_inner_cutout(power_button_y, power_button_length);
+  button_inner_cutout(volume_button_y, volume_button_length);
 }
 
 module button_cutouts() {
@@ -216,41 +211,43 @@ module button_cutout(center_y, button_length) {
 module button_inner_cutout(center_y, button_length) {
   end_offset = button_length / 2 - button_cutout_radius;
 
-  translate([button_cutout_x+1.3, center_y, 0])
+  translate([button_cutout_x + 0.3, center_y, 0])
     hull()for (y = [-end_offset, end_offset])
       translate([0, y, 0])
-    rotate([0, 90, 0])
-      cylinder(h=10, r=3);
+        rotate([0, 90, 0])
+          cylinder(h=10, r=3);
 }
 
 module phone_model() {
 
-  cube([phone_width, phone_length, phone_thickness], center = true);
+  //cube([phone_width, phone_length, phone_thickness], center = true);
   //difference() {
-    inner_case_volume();
+  inner_case_volume(side_offset=0, thickness_offset=0);
   //}
 }
 
 // ── Case ─────────────────────────────────────────────────────────────────────
 
 module phone_case() {
-
+  //upper_edge_cutouts();
+  //button_inner_cutouts();
+      //usb_edge_cutouts();
   difference() {
-    outer_case_body(offset=1, thickness_offset=1, edge_radius=2);
+    outer_case_body(side_offset=1.5, thickness_offset=2, edge_radius=2);
 
     //inner_case_volume(1);
-    inner_case_volume_no_round_bottom(1);
+    inner_case_volume_no_round_bottom();
 
     // Open front of the case.
     linear_extrude(10)
-      phone_opening_profile(2.5, corner_radius=corner_radius);
+      phone_opening_profile(side_offset=0.5, corner_radius=corner_radius+4);
 
     // Remove the upper part of the body to form the case rim.
     translate([0, 0, 5 + 5])
       cube([200, 200, 10], center=true);
 
-    top_edge_cutouts();
-    bottom_edge_cutouts();
+    usb_edge_cutouts();
+    upper_edge_cutouts();
     //button_cutouts();
     button_inner_cutouts();
 
@@ -451,9 +448,9 @@ module phone_solid($fn = 30) {
   // Thin connector strip used to keep the parts together while printing.
   connector_strip();
 
-translate([0, 0, 8]) {
+  translate([0, 0, 8]) {
     cube([phone_width, phone_length, phone_thickness], center=true);
-}
+  }
 
   //inner_case_volume_no_round_bottom();
 }
@@ -463,7 +460,7 @@ translate([0, 0, 8 + 50]) {
 }
 
 translate([0, 0, 8 - 50]) {
-  phone_model();
+  //phone_model();
 }
 
 //cover_layout();
