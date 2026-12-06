@@ -39,6 +39,7 @@ phone_corner_y = phone_length / 2 - corner_radius;
 // ── Hardware ─────────────────────────────────────────────────────────────────
 
 magnet_radius = 4 / 2 + 0.05; // 4 mm magnet diameter plus clearance
+margent_offset_x_offset = 25;
 
 // ── Feature positions ────────────────────────────────────────────────────────
 
@@ -46,7 +47,7 @@ camera_position = [-23.2, -66, 0];
 
 // Side buttons: Y is the center of each button; length includes rounded ends.
 button_cutout_x = -38;
-button_plug_x = -37.9-0.5;
+button_plug_x = -37.9 - 0.5;
 power_button_y = -17.5;
 volume_button_y = -38;
 power_button_length = 15;
@@ -108,10 +109,10 @@ module inner_case_volume_no_round_bottom(side_offset = 0, thickness_offset = 0) 
 
 // 2D phone opening profile used for the flat cover.
 module phone_opening_profile(side_offset = 0, corner_radius = corner_radius) {
-  
-    phone_corner_x = phone_width / 2 - corner_radius;
+
+  phone_corner_x = phone_width / 2 - corner_radius;
   phone_corner_y = phone_length / 2 - corner_radius;
-  
+
   hull() {
     for (x = [-phone_corner_x, phone_corner_x]) {
       for (y = [-phone_corner_y, phone_corner_y]) {
@@ -231,7 +232,7 @@ module phone_model() {
 module phone_case() {
   //upper_edge_cutouts();
   //button_inner_cutouts();
-      //usb_edge_cutouts();
+  //usb_edge_cutouts();
   difference() {
     outer_case_body(side_offset=1.5, thickness_offset=2, edge_radius=2);
 
@@ -240,7 +241,7 @@ module phone_case() {
 
     // Open front of the case.
     linear_extrude(10)
-      phone_opening_profile(side_offset=0.5, corner_radius=corner_radius+4);
+      phone_opening_profile(side_offset=0.5, corner_radius=corner_radius + 4);
 
     // Remove the upper part of the body to form the case rim.
     translate([0, 0, 5 + 5])
@@ -374,6 +375,7 @@ module camera_rim() {
 }
 
 module magnet_cover() {
+
   translate([cover_layout_x_offset, 0, 0]) {
     difference() {
       union() {
@@ -382,10 +384,10 @@ module magnet_cover() {
           phone_opening_profile(2.5);
       }
 
-      translate([25, 0, 0.2])
+      translate([margent_offset_x_offset, 0, 0.2])
         cylinder(h=10, r=magnet_radius);
 
-      translate([25, 0, -1.5 + 0.5])
+      translate([margent_offset_x_offset, 0, -1.5 + 0.5])
         difference() {
           cylinder(h=3, r=8 + 0.2, center=true);
           cylinder(h=4, r=7 - 0.2, center=true);
@@ -401,6 +403,21 @@ module connector_strip() {
       square([100, phone_corner_y * 2], center=true);
 }
 
+module cover_strong(thickness = 2) {
+  linear_extrude(thickness)
+    phone_opening_profile(4);
+}
+
+module cover_strong_with_cut() {
+  translate([cover_layout_x_offset, 0, 0.6]) {
+    difference() {
+      cover_strong(thickness=1.8);
+      translate([margent_offset_x_offset, 0, -0.2])
+        cylinder(h=10, r=magnet_radius + 2);
+    }
+  }
+}
+
 // ── Print layout ─────────────────────────────────────────────────────────────
 
 module cover_layout() {
@@ -411,8 +428,8 @@ module cover_layout() {
     translate([-5, 0, 10 + strip_thickness])
       cube([2, 500, 20], center=true);
 
-    translate([0, 0, 8])
-      outer_case_body(offset=-2, thickness_offset=1, edge_radius=2);
+    translate([0, 0, 6.5])
+      outer_case_body(side_offset=-2, thickness_offset=1, edge_radius=2);
   }
 
   camera_rim();
@@ -423,7 +440,11 @@ module cover_layout() {
       latch_cap();
 
   // Top cover with a magnet pocket.
+
+  difference() {
   magnet_cover();
+  cover_strong_with_cut();
+  }
 
   magnetic_latch();
 
@@ -463,7 +484,7 @@ translate([0, 0, 8 - 50]) {
   //phone_model();
 }
 
-//cover_layout();
+cover_layout();
 
 //translate([0, 0, 8 - 100]) {
 //  phone_solid();
