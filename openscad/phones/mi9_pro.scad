@@ -22,7 +22,7 @@
 
 // ── Rendering ────────────────────────────────────────────────────────────────
 
-$fn = 30;
+$fn = 100;
 
 // ── Main dimensions (mm) ─────────────────────────────────────────────────────
 
@@ -403,9 +403,9 @@ module connector_strip() {
       square([100, phone_corner_y * 2], center=true);
 }
 
-module cover_strong(thickness = 2) {
+module cover_strong(thickness = 2, side_offset = 4) {
   linear_extrude(thickness)
-    phone_opening_profile(4);
+    phone_opening_profile(side_offset=side_offset);
 }
 
 module cover_strong_with_cut() {
@@ -416,40 +416,57 @@ module cover_strong_with_cut() {
         cylinder(h=10, r=magnet_radius + 2);
     }
   }
+
+  translate([0, 0, 0.2]) {
+    difference() {
+      cover_strong(thickness=1.1, side_offset=2);
+      translate([0, 0, -0.2]) {
+        camera_cut(offset=2, height=20);
+      }
+      translate([-5, 0, 0])
+        cube([6, 500, 20], center=true);
+    }
+  }
+
+  // Matching latch caps.
+  for (position = latch_positions)
+  translate([0, 0, 0.2])
+    translate(position)
+      latch_cap();
 }
 
 // ── Print layout ─────────────────────────────────────────────────────────────
 
 module cover_layout() {
   // Main flat cover with camera and case clearance cuts.
-  difference() {
-    flat_cover_with_camera_cut();
-
-    translate([-5, 0, 10 + strip_thickness])
-      cube([2, 500, 20], center=true);
-
-    translate([0, 0, 6.5])
-      outer_case_body(side_offset=-2, thickness_offset=1, edge_radius=2);
-  }
-
-  camera_rim();
-
-  // Matching latch caps.
-  for (position = latch_positions)
-    translate(position)
-      latch_cap();
-
-  // Top cover with a magnet pocket.
 
   difference() {
-  magnet_cover();
-  cover_strong_with_cut();
+    union() {
+
+      difference() {
+        flat_cover_with_camera_cut();
+
+        translate([-5, 0, 10 + strip_thickness])
+          cube([2, 500, 20], center=true);
+
+        translate([0, 0, 6.5])
+          outer_case_body(side_offset=-2, thickness_offset=1, edge_radius=2);
+      }
+
+      camera_rim();
+
+      // Top cover with a magnet pocket.
+
+      magnet_cover();
+
+      magnetic_latch();
+
+      // Thin connector strip used to keep the parts together while printing.
+      connector_strip();
+    }
+
+    cover_strong_with_cut();
   }
-
-  magnetic_latch();
-
-  // Thin connector strip used to keep the parts together while printing.
-  connector_strip();
 }
 
 module phone_solid($fn = 30) {
@@ -485,6 +502,8 @@ translate([0, 0, 8 - 50]) {
 }
 
 cover_layout();
+
+cover_strong_with_cut();
 
 //translate([0, 0, 8 - 100]) {
 //  phone_solid();
